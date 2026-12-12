@@ -1,0 +1,19 @@
+{
+  "name": "event-ticket-booking-system",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["frontend", "backend"],
+  "scripts": {
+    "dev": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:backend": "npm run dev --workspace=backend",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "format:check": "npm run format:check --workspaces --if-present",
+    "db:generate": "npm run db:generate --workspace=backend"
+  },
+  "engines": { "node": ">=20.0.0", "npm": ">=10.0.0" }
+}

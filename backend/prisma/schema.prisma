@@ -1,0 +1,11 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// M1 establishes the PostgreSQL/Prisma boundary only. Domain models and migrations
+// intentionally start in their approved milestone to avoid premature schema design.
