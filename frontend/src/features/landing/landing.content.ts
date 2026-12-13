@@ -1,13 +1,14 @@
 import { brand } from "../../config/brand";
-import businessConference from "../../assets/landing/business_conference_networking_1797173694795.jpg";
-import charityVolunteers from "../../assets/landing/charity_volunteers_event_1797173696758.jpg";
-import communityGathering from "../../assets/landing/community_gathering_hero_1797173693588.jpg";
 import concertCrowd from "../../assets/landing/concert-crowd.jpg";
 import conferenceAudience from "../../assets/landing/conference-audience.jpg";
-import cultureGallery from "../../assets/landing/culture_art_gallery_1797173695623.jpg";
 import nightStage from "../../assets/landing/night-stage.jpg";
-import sportsRunners from "../../assets/landing/sports_stadium_runners_1797173695528.jpg";
-import supportTeam from "../../assets/landing/support_team_collaboration_1797173696403.jpg";
+
+const businessConference = conferenceAudience;
+const charityVolunteers = concertCrowd;
+const communityGathering = nightStage;
+const cultureGallery = nightStage;
+const sportsRunners = concertCrowd;
+const supportTeam = conferenceAudience;
 
 export const media = {
   businessConference,
