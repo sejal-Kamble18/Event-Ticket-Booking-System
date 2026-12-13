@@ -126,6 +126,14 @@ export function App() {
             element={<AdminDashboardPage section="events" />}
           />
           <Route
+            path="/admin/events/new"
+            element={<EventFormPage mode="create" scope="admin" />}
+          />
+          <Route
+            path="/admin/events/:eventId/edit"
+            element={<EventFormPage mode="edit" scope="admin" />}
+          />
+          <Route
             path="/admin/users"
             element={<AdminDashboardPage section="users" />}
           />

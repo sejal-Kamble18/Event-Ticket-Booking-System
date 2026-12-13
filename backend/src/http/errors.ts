@@ -18,6 +18,9 @@ export const errorHandler: ErrorRequestHandler = (
 ) => {
   void _next;
   const knownError = error instanceof AppError;
+  if (!knownError) {
+    console.error('[API Error]', error);
+  }
   const status = knownError ? error.status : 500;
   const body: ErrorBody = {
     error: {

@@ -5,10 +5,10 @@ import { SectionHeading } from "../../components/ui/SectionHeading";
 import { categories } from "./landing.content";
 
 const cardLayouts = [
-  "col-span-2 row-span-2",
-  "col-span-1 row-span-2",
-  "col-span-1 row-span-2",
   "col-span-2 row-span-1",
+  "col-span-1 row-span-2",
+  "col-span-1 row-span-2",
+  "col-span-2 row-span-2",
   "col-span-2 row-span-1",
   "col-span-1 row-span-1",
   "col-span-1 row-span-2",
@@ -27,8 +27,8 @@ export function CategoryGrid() {
     <section id="industries" className="bg-mist py-16 sm:py-24">
       <Container>
         <SectionHeading
-          eyebrow="Make it yours"
-          title="Gather around what matters."
+          eyebrow="Explore by industry"
+          title="Trusted by industries like yours"
           action={
             <Link
               className="text-sm font-bold text-navy underline decoration-accent underline-offset-8"
@@ -47,10 +47,9 @@ export function CategoryGrid() {
               className={`category-image-card group ${cardLayouts[index]}`}
             >
               <img src={category.image} alt="" loading="lazy" />
-              <span>{category.name}</span>
-              <b aria-hidden="true">
-                <span>↗</span>
-              </b>
+              <span>
+                {category.name} <em aria-hidden="true" className="not-italic">→</em>
+              </span>
             </Link>
           ))}
         </div>

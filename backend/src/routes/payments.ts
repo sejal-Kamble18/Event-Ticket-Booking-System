@@ -8,8 +8,33 @@ import { createRazorpayOrder, type RazorpayConfig, verifyRazorpayPayment } from 
 const orderSchema = z.object({ bookingId: z.string().min(1) });
 const verificationSchema = z.object({ razorpayOrderId: z.string().min(1), razorpayPaymentId: z.string().min(1), razorpaySignature: z.string().min(1) });
 
-export function paymentsRouter(prisma: PrismaClient, jwtSecret: string, razorpay: RazorpayConfig | undefined): Router {
+export type UpiPaymentConfig = { vpa: string; payeeName: string };
+
+export function paymentsRouter(
+  prisma: PrismaClient,
+  jwtSecret: string,
+  razorpay: RazorpayConfig | undefined,
+  upiPayment?: UpiPaymentConfig,
+): Router {
   const router = Router();
+
+  router.get('/config', (_request, response) => {
+    const razorpayConfigured = Boolean(razorpay);
+    const upiConfigured = Boolean(upiPayment?.vpa);
+    response.json({
+      data: {
+        razorpayConfigured,
+        upiConfigured,
+        ...(upiPayment?.vpa ? { upiVpa: upiPayment.vpa, upiPayeeName: upiPayment.payeeName } : {}),
+        availableMethods: [
+          ...(razorpayConfigured ? ['RAZORPAY'] : []),
+          'UPI_DIRECT',
+          'PAY_AT_VENUE',
+        ],
+      },
+    });
+  });
+
   router.post('/orders', requireAuth(jwtSecret), async (request, response, next) => {
     try {
       if (!razorpay) throw new AppError(503, 'PAYMENT_UNAVAILABLE', 'Payment service is not configured');

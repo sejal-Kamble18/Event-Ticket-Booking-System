@@ -13,6 +13,7 @@ export function EventDetailsPage() {
   const { isSaved, toggleSaved } = useAuth();
   const [loaded, setLoaded] = useState<{ id: string; event?: EventSummary; error?: string } | null>(null);
   const [shareNote, setShareNote] = useState<string>();
+  const [nowMs] = useState(() => Date.now());
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +75,8 @@ export function EventDetailsPage() {
 
   const saved = isSaved(event.id);
   const soldOut = event.seatsAvailable <= 0;
+  const eventEnded = Date.parse(event.startsAt) <= nowMs;
+  const bookingDisabled = soldOut || eventEnded;
 
   return (
     <section className="shell py-8 sm:py-12">
@@ -148,14 +151,14 @@ export function EventDetailsPage() {
 
           <Link
             to={`/events/${event.id}/book`}
-            aria-disabled={soldOut}
-            className={`mt-6 w-full ${soldOut ? 'button-secondary pointer-events-none opacity-50' : 'button-primary'}`}
+            aria-disabled={bookingDisabled}
+            className={`mt-6 w-full ${bookingDisabled ? 'button-secondary pointer-events-none opacity-50' : 'button-primary'}`}
           >
-            {soldOut ? 'Sold Out' : 'Book Tickets'}
+            {eventEnded ? 'Event Started' : soldOut ? 'Sold Out' : 'Book Tickets'}
           </Link>
 
           <p className="mt-4 text-center text-sm font-semibold text-slate-600">
-            {soldOut ? 'No seats remaining' : `${event.seatsAvailable} Tickets Available`}
+            {eventEnded ? 'Booking closed after event start' : soldOut ? 'No seats remaining' : `${event.seatsAvailable} Tickets Available`}
           </p>
         </aside>
       </div>

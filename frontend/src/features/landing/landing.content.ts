@@ -1,144 +1,134 @@
 import { brand } from "../../config/brand";
+import businessConference from "../../assets/landing/business_conference_networking_1797173694795.jpg";
+import charityVolunteers from "../../assets/landing/charity_volunteers_event_1797173696758.jpg";
+import communityGathering from "../../assets/landing/community_gathering_hero_1797173693588.jpg";
+import concertCrowd from "../../assets/landing/concert-crowd.jpg";
+import conferenceAudience from "../../assets/landing/conference-audience.jpg";
+import cultureGallery from "../../assets/landing/culture_art_gallery_1797173695623.jpg";
+import nightStage from "../../assets/landing/night-stage.jpg";
+import sportsRunners from "../../assets/landing/sports_stadium_runners_1797173695528.jpg";
+import supportTeam from "../../assets/landing/support_team_collaboration_1797173696403.jpg";
+
+export const media = {
+  businessConference,
+  charityVolunteers,
+  communityGathering,
+  concertCrowd,
+  conferenceAudience,
+  cultureGallery,
+  nightStage,
+  sportsRunners,
+  supportTeam,
+} as const;
 
 export const hero = {
-  eyebrow: "A clearer way to bring people together",
+  eyebrow: "Event ticketing & booking platform",
   title: "Event Booking made simple",
-  copy: "An easy-to-use event booking platform with clear event details and connected tools for organisers. Create, publish and manage events from one workspace.",
+  copy: "An easy-to-use event ticketing platform with clear pricing, atomic seat inventory, and all the tools organisers need in one connected workspace.",
   primaryAction: "Create Event",
   secondaryAction: "Book A Demo · Coming Soon",
 } as const;
+
 export const search = {
   eyebrow: "Find the right room",
   title: "Discover what is happening next.",
   copy: `Search live listings published by organizers on ${brand.name}.`,
 } as const;
+
+export const eventPageFeatures = [
+  {
+    id: "responsive",
+    tone: "rose",
+    title: "Responsive event page",
+    copy: "Guests can browse details and reserve seats smoothly from mobile, tablet, or desktop.",
+  },
+  {
+    id: "access",
+    tone: "sky",
+    title: "Controlled event visibility",
+    copy: "Manage Draft, Published, or Cancelled listings with role-enforced administrator controls.",
+  },
+  {
+    id: "deadline",
+    tone: "emerald",
+    title: "Live countdown & seat guard",
+    copy: "Real-time start guard blocks late bookings automatically and prevents overselling.",
+  },
+  {
+    id: "tiers",
+    tone: "violet",
+    title: "Multi-tier ticket types",
+    copy: "Offer General, Group, and VIP passes with transparent INR pricing per tier.",
+  },
+  {
+    id: "capacity",
+    tone: "amber",
+    title: "Instant seat top-ups",
+    copy: "Add inventory in one click and track remaining capacity in real time.",
+  },
+  {
+    id: "custom",
+    tone: "cyan",
+    title: "Shareable event pages",
+    copy: "Unique event codes, rich descriptions, venue details, and instant link sharing.",
+  },
+] as const;
+
 export const steps = [
   {
-    number: "01",
-    title: "Create your account",
-    copy: "Register with your name, email and password, then sign in. Google sign-in is not currently available.",
+    number: "1",
+    title: "Create",
+    copy: "Publish an event with a unique event code, venue, date, INR ticket price, and seat capacity.",
   },
   {
-    number: "02",
-    title: "Create your event",
-    copy: "Enter the event name, category, venue, city, date, and the details attendees need.",
+    number: "2",
+    title: "Customise",
+    copy: "Tailor ticket tiers, event descriptions, and visuals—and top up seats anytime from your console.",
   },
   {
-    number: "03",
-    title: "Set tickets and capacity",
-    copy: "Add ticket types with their own prices and capacities before confirmed bookings begin.",
-  },
-  {
-    number: "04",
-    title: "Publish and share",
-    copy: "Choose Published to make the event discoverable, then share its event page.",
-  },
-  {
-    number: "05",
-    title: "Manage bookings",
-    copy: "Attendees book available tickets while signed in. Review attendee bookings and keep availability up to date from your organizer workspace.",
-  },
-  {
-    number: "06",
-    title: "Track payments and performance",
-    copy: "The dashboard reports confirmed bookings, tickets sold, and booking revenue. Razorpay checkout is available only when configured; organizer payout timing is not provided by this app.",
+    number: "3",
+    title: "Promote & Manage",
+    copy: "Share your live event link, accept Direct UPI or Pay at Venue bookings, and track attendance.",
   },
 ] as const;
+
 export const categories = [
-  {
-    name: "Charity",
-    query: "Charity",
-    image:
-      "https://images.unsplash.com/photo-1532629345422-7515f3d16bb6?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Education",
-    query: "Education",
-    image:
-      "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Hospital & Healthcare",
-    query: "Healthcare",
-    image:
-      "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Culture",
-    query: "Culture",
-    image:
-      "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Entertainment",
-    query: "Entertainment",
-    image:
-      "https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Business",
-    query: "Business",
-    image:
-      "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Communities",
-    query: "Communities",
-    image:
-      "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Conferences",
-    query: "Conference",
-    image:
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Sports",
-    query: "Sports",
-    image:
-      "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Music",
-    query: "Music",
-    image:
-      "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Technology",
-    query: "Technology",
-    image:
-      "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=960&q=85",
-  },
-  {
-    name: "Food & Drink",
-    query: "Food",
-    image:
-      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=960&q=85",
-  },
+  { name: "Business", query: "Business", image: businessConference },
+  { name: "Conferences", query: "Conference", image: conferenceAudience },
+  { name: "Academic", query: "Education", image: supportTeam },
+  { name: "Charity", query: "Charity", image: charityVolunteers },
+  { name: "Communities", query: "Communities", image: communityGathering },
+  { name: "Sports", query: "Sports", image: sportsRunners },
+  { name: "Entertainment", query: "Entertainment", image: nightStage },
+  { name: "Music", query: "Music", image: concertCrowd },
+  { name: "Culture", query: "Culture", image: cultureGallery },
+  { name: "Technology", query: "Technology", image: supportTeam },
+  { name: "Hospital & Healthcare", query: "Healthcare", image: charityVolunteers },
+  { name: "Food & Drink", query: "Food", image: communityGathering },
 ] as const;
+
 export const faq = {
   eyebrow: "Clear answers",
   title: "Questions, made easy.",
   items: [
     {
-      question: "Can anyone create an event?",
+      question: "Who can create and manage platform events?",
       answer:
-        "Registered users can create and manage events they own. Platform administrators retain global moderation permissions.",
+        "Platform administrators manage event creation, editing, seat additions, and deletion via role-protected endpoints while organizers can review their managed listings.",
     },
     {
-      question: "How is availability kept accurate?",
+      question: "How is seat availability kept accurate under concurrent bookings?",
       answer:
-        "Seat availability is reserved by the backend inside a database transaction, so the availability you see is always supplied by the platform.",
+        "Every booking executes inside a serializable database transaction with atomic conditional seat updates, preventing overselling and rejecting bookings once an event starts.",
     },
     {
-      question: "How are payments handled?",
+      question: "How are payments and cancellations handled?",
       answer:
-        "Razorpay orders and payment signatures are verified by the server. Checkout becomes available only when Razorpay credentials are configured for the environment.",
+        "Checkout supports key-free Direct UPI App links and Pay at Venue settlement out of the box, plus optional Razorpay verification when configured. Customers can cancel confirmed bookings before event start to restore seats once.",
     },
   ],
 } as const;
+
 export const footerGroups = [
   {
     title: "Discover",
@@ -151,7 +141,7 @@ export const footerGroups = [
     title: "Organise",
     links: [
       { label: "Create event", href: "/organizer/events/new" },
-      { label: "Organizer workspace", href: "/organizer" },
+      { label: "Admin portal", href: "/admin" },
     ],
   },
   {

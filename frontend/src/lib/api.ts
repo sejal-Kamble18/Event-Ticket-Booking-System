@@ -1,4 +1,4 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000';
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '';
 
 export class ApiError extends Error { public constructor(public readonly status: number, message: string) { super(message); } }
 export function getToken(): string | undefined { return sessionStorage.getItem('event-booking-system.token') ?? undefined; }

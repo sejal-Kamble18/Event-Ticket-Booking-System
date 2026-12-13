@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { brand } from "../../config/brand";
 
@@ -20,9 +21,9 @@ const suggestions = [
 
 function answerQuestion(question: string): GuideReply {
   const text = question.toLowerCase();
-  if (/\b(refund|payout|paid|payment|razorpay)\b/.test(text)) {
+  if (/\b(refund|payout|paid|payment|razorpay|upi|venue)\b/.test(text)) {
     return {
-      text: "Checkout is processed through Razorpay only when its backend credentials are configured. Payment status is recorded after server verification. This app does not currently provide a refund workflow, organizer payouts or payout timelines, and I cannot view individual payment details.",
+      text: "Checkout supports Direct UPI App deep links and Pay at Venue confirmation out of the box, plus Razorpay when backend credentials are configured. This app does not currently provide a refund workflow or organizer payout schedule.",
       href: "/organizer/earnings",
       linkLabel: "Organizer earnings",
     };
@@ -91,7 +92,44 @@ function answerQuestion(question: string): GuideReply {
   };
 }
 
+function ChatBubbleIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-6 w-6"
+      aria-hidden="true"
+    >
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+      <circle cx="9.5" cy="12" r="0.8" fill="currentColor" />
+      <circle cx="12.5" cy="12" r="0.8" fill="currentColor" />
+      <circle cx="15.5" cy="12" r="0.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      className="h-5 w-5"
+      aria-hidden="true"
+    >
+      <path d="M18 6L6 18M6 6l12 12" />
+    </svg>
+  );
+}
+
 export function EventGuide() {
+  const reducedMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([
@@ -129,86 +167,108 @@ export function EventGuide() {
 
   return (
     <div className="event-guide">
-      {open && (
-        <section
-          id="event-guide-panel"
-          className="event-guide-panel"
-          role="dialog"
-          aria-modal="false"
-          aria-labelledby="event-guide-title"
-        >
-          <header>
-            <div>
-              <p>Buddy · automated help, not human support</p>
-              <h2 id="event-guide-title">Buddy</h2>
-            </div>
-            <button
-              type="button"
-              aria-label="Close Buddy"
-              onClick={() => setOpen(false)}
-            >
-              ×
-            </button>
-          </header>
-          <div className="event-guide-messages" aria-live="polite">
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`event-guide-message ${message.sender}`}
-              >
-                <p>{message.text}</p>
-                {message.href && (
-                  <Link to={message.href} onClick={() => setOpen(false)}>
-                    {message.linkLabel} →
-                  </Link>
-                )}
+      <AnimatePresence>
+        {open && (
+          <m.section
+            id="event-guide-panel"
+            className="event-guide-panel"
+            role="dialog"
+            aria-modal="false"
+            aria-labelledby="event-guide-title"
+            initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: reducedMotion ? 0.12 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <header>
+              <div className="flex items-center gap-3">
+                <span className="event-guide-avatar" aria-hidden="true">
+                  <ChatBubbleIcon />
+                </span>
+                <div>
+                  <p>Automated guide</p>
+                  <h2 id="event-guide-title">Buddy</h2>
+                </div>
               </div>
-            ))}
-            <div ref={messageEnd} />
-          </div>
-          {messages.length === 1 && (
-            <div
-              className="event-guide-suggestions"
-              aria-label="Suggested questions"
-            >
-              {suggestions.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() => ask(suggestion)}
+              <button
+                type="button"
+                aria-label="Close Buddy"
+                onClick={() => setOpen(false)}
+              >
+                ×
+              </button>
+            </header>
+            <div className="event-guide-messages" aria-live="polite">
+              {messages.map((message) => (
+                <m.div
+                  key={message.id}
+                  initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className={`event-guide-message ${message.sender}`}
                 >
-                  {suggestion}
-                </button>
+                  <p>{message.text}</p>
+                  {message.href && (
+                    <Link to={message.href} onClick={() => setOpen(false)}>
+                      {message.linkLabel} →
+                    </Link>
+                  )}
+                </m.div>
               ))}
+              <div ref={messageEnd} />
             </div>
-          )}
-          <form onSubmit={submit} className="event-guide-form">
-            <label htmlFor="event-guide-question" className="sr-only">
-              Ask a question
-            </label>
-            <input
-              id="event-guide-question"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Ask about events or bookings"
-              maxLength={300}
-            />
-            <button type="submit" disabled={!question.trim()}>
-              Send
-            </button>
-          </form>
-        </section>
-      )}
-      <button
+            {messages.length === 1 && (
+              <div
+                className="event-guide-suggestions"
+                aria-label="Suggested questions"
+              >
+                {suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => ask(suggestion)}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
+            <form onSubmit={submit} className="event-guide-form">
+              <label htmlFor="event-guide-question" className="sr-only">
+                Ask a question
+              </label>
+              <input
+                id="event-guide-question"
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder="Ask about events or bookings"
+                maxLength={300}
+              />
+              <button type="submit" disabled={!question.trim()}>
+                Send
+              </button>
+            </form>
+          </m.section>
+        )}
+      </AnimatePresence>
+      <m.button
         type="button"
         className="event-guide-toggle"
+        aria-label={open ? "Close Buddy" : "Buddy"}
         aria-expanded={open}
         aria-controls="event-guide-panel"
+        title="Ask Buddy"
         onClick={() => setOpen(!open)}
+        whileHover={reducedMotion ? undefined : { scale: 1.06 }}
+        whileTap={reducedMotion ? undefined : { scale: 0.94 }}
       >
-        <span aria-hidden="true">{open ? "×" : "✦"}</span>{" "}
-        {open ? "Close Buddy" : "Buddy"}
-      </button>
+        {open ? <CloseIcon /> : <ChatBubbleIcon />}
+        {!open && (
+          <span className="event-guide-badge" aria-hidden="true">
+            1
+          </span>
+        )}
+      </m.button>
     </div>
   );
 }

@@ -19,7 +19,7 @@ import {
 } from '../../lib/admin';
 import { ApiError } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
-import type { EventStatus } from '../../lib/events';
+import { type EventStatus, addEventSeats, deleteEvent } from '../../lib/events';
 import { formatEventDate, formatInr } from '../../lib/format';
 import { Unavailable } from '../bookings/BookingsPage';
 
@@ -35,6 +35,9 @@ export function AdminDashboardPage({
   const [bookings, setBookings] = useState<AdminBooking[]>();
   const [payments, setPayments] = useState<AdminPayment[]>();
   const [error, setError] = useState<string>();
+  const [actionError, setActionError] = useState<string>();
+  const [actionNotice, setActionNotice] = useState<string>();
+  const [seatAddValue, setSeatAddValue] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (authLoading || !user || user.role !== 'ADMIN') return;
@@ -73,20 +76,56 @@ export function AdminDashboardPage({
   }, [authLoading, user, section]);
 
   async function handleEventStatusChange(eventId: string, status: EventStatus) {
+    setActionError(undefined);
+    setActionNotice(undefined);
     try {
       const updated = await updateAdminEventStatus(eventId, status);
       setEvents((current) => current?.map((evt) => (evt.id === eventId ? updated : evt)));
+      setActionNotice(`Updated status for ${updated.name}.`);
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'Unable to update event status');
+      setActionError(reason instanceof ApiError ? reason.message : 'Unable to update event status');
+    }
+  }
+
+  async function handleAddSeats(eventId: string) {
+    setActionError(undefined);
+    setActionNotice(undefined);
+    const raw = seatAddValue[eventId] ?? '25';
+    const seats = Number(raw);
+    if (!Number.isInteger(seats) || seats < 1) {
+      setActionError('Seats to add must be a whole number of at least 1.');
+      return;
+    }
+    try {
+      const updated = await addEventSeats(eventId, seats);
+      setEvents((current) =>
+        current?.map((evt) => (evt.id === eventId ? { ...evt, seatsAvailable: updated.seatsAvailable } : evt)),
+      );
+      setActionNotice(`Added ${seats} seats to ${updated.name}.`);
+    } catch (reason) {
+      setActionError(reason instanceof ApiError ? reason.message : 'Unable to add seats');
+    }
+  }
+
+  async function handleDeleteEvent(eventId: string, eventName: string) {
+    setActionError(undefined);
+    setActionNotice(undefined);
+    try {
+      await deleteEvent(eventId);
+      setEvents((current) => current?.filter((evt) => evt.id !== eventId));
+      setActionNotice(`Deleted ${eventName}.`);
+    } catch (reason) {
+      setActionError(reason instanceof ApiError ? reason.message : 'Unable to delete event');
     }
   }
 
   async function handleUserRoleChange(userId: string, role: 'CUSTOMER' | 'ADMIN') {
+    setActionError(undefined);
     try {
       const updated = await updateAdminUserRole(userId, role);
       setUsers((current) => current?.map((u) => (u.id === userId ? updated : u)));
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'Unable to update user role');
+      setActionError(reason instanceof ApiError ? reason.message : 'Unable to update user role');
     }
   }
 
@@ -133,7 +172,28 @@ export function AdminDashboardPage({
   }
 
   return (
-    <DashboardShell sectionLabel="Admin" title={title} items={adminSidebarItems}>
+    <DashboardShell
+      sectionLabel="Admin"
+      title={title}
+      items={adminSidebarItems}
+      action={
+        section === 'events' ? (
+          <Link to="/admin/events/new" className="button-primary">
+            + Create Event
+          </Link>
+        ) : undefined
+      }
+    >
+      {actionError && (
+        <p className="form-error mb-4" role="alert">
+          {actionError}
+        </p>
+      )}
+      {actionNotice && (
+        <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">
+          {actionNotice}
+        </p>
+      )}
       {section === 'overview' && (
         <>
           {authLoading || !overview ? (
@@ -159,6 +219,9 @@ export function AdminDashboardPage({
                 <div className="rounded-3xl border border-ink/10 bg-white p-6 shadow-sm">
                   <h2 className="font-display text-lg font-bold text-ink">Quick Actions</h2>
                   <div className="mt-4 grid gap-3">
+                    <Link to="/admin/events/new" className="button-primary justify-start">
+                      + Create Event
+                    </Link>
                     <Link to="/admin/events" className="button-secondary justify-start">
                       Manage Events
                     </Link>
@@ -182,27 +245,33 @@ export function AdminDashboardPage({
       {section === 'events' && (
         !events ? (
           <div className="skeleton h-64" />
+        ) : events.length === 0 ? (
+          <Unavailable title="No platform events yet" detail="Create an event to publish listings for customers." />
         ) : (
           <div className="overflow-x-auto rounded-2xl border border-ink/10 bg-white shadow-sm">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-ink/10 bg-paper text-xs uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Event</th>
-                  <th className="px-4 py-3">Organizer</th>
+                  <th className="px-4 py-3">Code</th>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Price</th>
                   <th className="px-4 py-3">Seats</th>
                   <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/10">
                 {events.map((evt) => (
                   <tr key={evt.id}>
-                    <td className="px-4 py-3 font-semibold text-ink">{evt.name}</td>
-                    <td className="px-4 py-3 text-slate-600">{evt.owner.displayName}</td>
+                    <td className="px-4 py-3 font-semibold text-ink">
+                      <div>{evt.name}</div>
+                      <div className="text-xs font-normal text-slate-500">{evt.venue}, {evt.city}</div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-600">{evt.eventCode}</td>
                     <td className="px-4 py-3 text-slate-600">{formatEventDate(evt.startsAt)}</td>
                     <td className="px-4 py-3 font-semibold">{formatInr(evt.ticketPriceInr)}</td>
-                    <td className="px-4 py-3">{evt.seatsAvailable}</td>
+                    <td className="px-4 py-3 font-semibold">{evt.seatsAvailable}</td>
                     <td className="px-4 py-3">
                       <select
                         aria-label={`Status for ${evt.name}`}
@@ -214,6 +283,41 @@ export function AdminDashboardPage({
                         <option value="DRAFT">Draft</option>
                         <option value="CANCELLED">Cancelled</option>
                       </select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="number"
+                          min="1"
+                          step="1"
+                          aria-label={`Seats to add for ${evt.name}`}
+                          value={seatAddValue[evt.id] ?? '25'}
+                          onChange={(e) =>
+                            setSeatAddValue((current) => ({ ...current, [evt.id]: e.target.value }))
+                          }
+                          className="w-16 rounded-lg border border-ink/15 bg-paper px-2 py-1 text-xs font-semibold outline-none focus:border-accent"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleAddSeats(evt.id)}
+                          className="button-secondary px-2.5 py-1 text-xs"
+                        >
+                          + Seats
+                        </button>
+                        <Link
+                          to={`/admin/events/${evt.id}/edit`}
+                          className="button-secondary px-2.5 py-1 text-xs"
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEvent(evt.id, evt.name)}
+                          className="rounded-full border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-50"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

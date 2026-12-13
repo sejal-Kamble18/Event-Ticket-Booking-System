@@ -1,6 +1,7 @@
 import { Button } from "../../components/ui/Button";
 import { Container } from "../../components/ui/Container";
 import { useAuth } from "../../lib/auth-context";
+import { media } from "./landing.content";
 
 export function OrganizerPromo() {
   const { user } = useAuth();
@@ -14,19 +15,18 @@ export function OrganizerPromo() {
         <div className="split-promo">
           <div className="split-promo-image">
             <img
-              src="https://www.eventbookings.com/wp-content/uploads/2026/06/img32546.webp"
-              alt="Event organiser reviewing their event finances"
+              src={media.businessConference}
+              alt="Event organisers collaborating at a conference"
               loading="lazy"
             />
           </div>
           <div className="split-promo-copy">
             <p className="landing-eyebrow">Organizer tools</p>
-            <h2>Get paid fast</h2>
+            <h2>Launch and manage in one workspace</h2>
             <p>
-              Review confirmed bookings and booking revenue in your organizer
-              dashboard. Payment checkout depends on backend configuration; this
-              application does not provide organizer payouts or payout
-              timelines, so funds availability is not guaranteed.
+              Monitor confirmed bookings, live seat inventory, and INR revenue
+              from your dashboard. Direct UPI and Pay at Venue checkout work out
+              of the box, with optional Razorpay verification when configured.
             </p>
             <Button to={createHref} className="mt-8">
               Get Started <span aria-hidden="true">→</span>

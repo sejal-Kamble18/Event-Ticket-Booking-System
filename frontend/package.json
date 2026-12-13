@@ -36,7 +36,7 @@
     "postcss": "latest",
     "prettier": "latest",
     "tailwindcss": "^3.4.17",
-    "typescript": "latest",
+    "typescript": "^5.8.3",
     "typescript-eslint": "latest",
     "vite": "latest",
     "vitest": "latest"

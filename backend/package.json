@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "(node -e \"import('@prisma/client').then(m => { if (!m.PrismaClient) process.exit(1) }).catch(() => process.exit(1))\" || prisma generate --schema=prisma/schema.prisma) && tsx src/server.ts",
     "start": "node dist/server.js",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "prisma generate --schema=prisma/schema.prisma && tsc -p tsconfig.build.json",
+    "postinstall": "prisma generate --schema=prisma/schema.prisma",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
@@ -46,7 +47,7 @@
     "prisma": "^6.19.1",
     "supertest": "latest",
     "tsx": "latest",
-    "typescript": "latest",
+    "typescript": "^5.8.3",
     "typescript-eslint": "latest",
     "vitest": "latest"
   }

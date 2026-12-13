@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { DashboardShell } from "../../components/DashboardShell";
 import { EventImage } from "../../components/EventImage";
-import { organizerSidebarItems } from "../../components/sidebar-items";
+import { adminSidebarItems, organizerSidebarItems } from "../../components/sidebar-items";
 import { ApiError } from "../../lib/api";
 import { useAuth } from "../../lib/auth-context";
 import {
@@ -33,7 +33,13 @@ const categoryOptions = [
   "Arts",
 ];
 
-export function EventFormPage({ mode }: { mode: "create" | "edit" }) {
+export function EventFormPage({
+  mode,
+  scope = "organizer",
+}: {
+  mode: "create" | "edit";
+  scope?: "organizer" | "admin";
+}) {
   const { eventId = "" } = useParams();
   const { user, loading: authLoading } = useAuth();
   const [loaded, setLoaded] = useState<{
@@ -66,18 +72,31 @@ export function EventFormPage({ mode }: { mode: "create" | "edit" }) {
   }, [mode, eventId, authLoading, user]);
 
   if (!authLoading && !user) {
+    const redirectPath =
+      scope === "admin" ? "/admin/events/new" : "/organizer/events/new";
     return (
       <section className="shell page-space narrow">
         <Unavailable
           title={mode === "create" ? "Create New Event" : "Edit Event"}
-          detail="Sign in to create or manage events."
+          detail="Sign in with an administrator account to create or manage events."
         />
         <Link
           className="button-primary mt-6"
-          to="/login?redirect=%2Forganizer%2Fevents%2Fnew"
+          to={`/login?redirect=${encodeURIComponent(redirectPath)}`}
         >
           Sign in
         </Link>
+      </section>
+    );
+  }
+
+  if (!authLoading && user && user.role !== "ADMIN") {
+    return (
+      <section className="shell page-space narrow">
+        <Unavailable
+          title={mode === "create" ? "Create New Event" : "Edit Event"}
+          detail="Administrator permission is required to create or manage platform events."
+        />
       </section>
     );
   }
@@ -87,9 +106,9 @@ export function EventFormPage({ mode }: { mode: "create" | "edit" }) {
 
   return (
     <DashboardShell
-      sectionLabel="Organizer"
+      sectionLabel={scope === "admin" ? "Admin" : "Organizer"}
       title={mode === "create" ? "Create New Event" : "Edit Event"}
-      items={organizerSidebarItems}
+      items={scope === "admin" ? adminSidebarItems : organizerSidebarItems}
     >
       {loading ? (
         <div className="skeleton h-96" />
@@ -99,6 +118,7 @@ export function EventFormPage({ mode }: { mode: "create" | "edit" }) {
         <EventFormInner
           key={editData?.event?.id ?? "create"}
           mode={mode}
+          scope={scope}
           initialEvent={editData?.event}
         />
       )}
@@ -108,9 +128,11 @@ export function EventFormPage({ mode }: { mode: "create" | "edit" }) {
 
 function EventFormInner({
   mode,
+  scope,
   initialEvent,
 }: {
   mode: "create" | "edit";
+  scope: "organizer" | "admin";
   initialEvent?: EventSummary;
 }) {
   const navigate = useNavigate();
@@ -183,6 +205,7 @@ function EventFormInner({
         });
       } else if (initialEvent) {
         await updateEvent(initialEvent.id, {
+          eventCode: eventCode.trim().toUpperCase(),
           name: name.trim(),
           category,
           venue: venue.trim(),
@@ -196,7 +219,7 @@ function EventFormInner({
           description: description.trim(),
         });
       }
-      navigate("/organizer");
+      navigate(scope === "admin" ? "/admin/events" : "/organizer");
     } catch (reason) {
       setError(
         reason instanceof ApiError ? reason.message : "Unable to save event",
@@ -212,7 +235,7 @@ function EventFormInner({
     setBusy(true);
     try {
       await deleteEvent(initialEvent.id);
-      navigate("/organizer");
+      navigate(scope === "admin" ? "/admin/events" : "/organizer");
     } catch (reason) {
       setError(
         reason instanceof ApiError ? reason.message : "Unable to delete event",
@@ -246,12 +269,11 @@ function EventFormInner({
               Event Code *
               <input
                 required
-                disabled={mode === "edit"}
                 pattern="[A-Za-z0-9-]{4,24}"
                 value={eventCode}
                 onChange={(e) => setEventCode(e.target.value.toUpperCase())}
                 placeholder="SUMMER-2026"
-                className="rounded-xl border border-ink/15 bg-paper px-4 py-2.5 font-mono text-sm font-normal uppercase outline-none focus:border-accent disabled:opacity-60"
+                className="rounded-xl border border-ink/15 bg-paper px-4 py-2.5 font-mono text-sm font-normal uppercase outline-none focus:border-accent"
               />
             </label>
 
@@ -491,7 +513,10 @@ function EventFormInner({
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-ink/10 pt-6">
         <div className="flex gap-3">
-          <Link to="/organizer" className="button-secondary">
+          <Link
+            to={scope === "admin" ? "/admin/events" : "/organizer"}
+            className="button-secondary"
+          >
             Cancel
           </Link>
           {mode === "edit" && (

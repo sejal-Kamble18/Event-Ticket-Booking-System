@@ -44,6 +44,16 @@ describe("App", () => {
       screen.getByRole("heading", { name: /event booking made simple/i }),
     ).toBeVisible();
     expect(
+      screen.getByRole("heading", { name: /^event page$/i }),
+    ).toBeVisible();
+    expect(screen.getByText(/booking ends/i)).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: /how it works/i }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: /trusted by industries like yours/i }),
+    ).toBeVisible();
+    expect(
       screen.getByRole("heading", {
         name: /organise on the go using our app/i,
       }),
@@ -73,21 +83,18 @@ describe("App", () => {
     ).toHaveAttribute("href", "/events?category=Technology");
   });
 
-  it("opens and closes the mobile navigation with keyboard support", () => {
+  it("renders direct navigation links without a mobile menu toggle", () => {
     render(
       <MemoryRouter>
         <App />
       </MemoryRouter>,
     );
-    const menu = screen.getByRole("button", { name: "Menu" });
-    fireEvent.click(menu);
-    expect(
-      screen.getByRole("navigation", { name: "Mobile navigation" }),
-    ).toBeVisible();
-    fireEvent.keyDown(menu, { key: "Escape" });
-    expect(
-      screen.queryByRole("navigation", { name: "Mobile navigation" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Menu" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Features" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Enterprise" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Explore Events" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Pricing" })).toBeVisible();
+    expect(screen.getByText(/greetings! sign in/i)).toBeVisible();
   });
 
   it("updates external discovery with the selected country and displays grounded guide answers", async () => {
@@ -333,5 +340,169 @@ describe("App", () => {
     ).toBeVisible();
     expect(await screen.findByText("42")).toBeVisible();
     expect(screen.getAllByText("₹27,000")).toHaveLength(2);
+  });
+
+  it("renders admin event CRUD and add-seats controls on /admin/events", async () => {
+    sessionStorage.setItem("event-booking-system.token", "admin-token");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        if (url.endsWith("/api/auth/me")) {
+          return Promise.resolve(
+            jsonResponse({
+              data: {
+                id: "admin-1",
+                email: "admin@example.com",
+                displayName: "Admin User",
+                role: "ADMIN",
+              },
+            }),
+          );
+        }
+        if (url.endsWith("/api/admin/events")) {
+          return Promise.resolve(
+            jsonResponse({
+              data: [
+                {
+                  id: "evt-1",
+                  eventCode: "ROCK-27",
+                  name: "Rock Night",
+                  startsAt: "2027-06-12T14:00:00.000Z",
+                  venue: "Sample Arena",
+                  city: "Mumbai",
+                  category: "Concert",
+                  ticketPriceInr: "1499.00",
+                  seatsAvailable: 50,
+                  status: "PUBLISHED",
+                  owner: { id: "admin-1", email: "admin@example.com", displayName: "Admin" },
+                },
+              ],
+            }),
+          );
+        }
+        if (url.endsWith("/api/events/evt-1/add-seats") && init?.method === "POST") {
+          return Promise.resolve(
+            jsonResponse({
+              data: {
+                id: "evt-1",
+                name: "Rock Night",
+                seatsAvailable: 75,
+              },
+            }),
+          );
+        }
+        return Promise.resolve(jsonResponse({ data: [] }));
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/admin/events"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Rock Night")).toBeVisible();
+    expect(screen.getByRole("link", { name: /\+ create event/i })).toHaveAttribute("href", "/admin/events/new");
+    expect(screen.getByRole("link", { name: /^edit$/i })).toHaveAttribute("href", "/admin/events/evt-1/edit");
+
+    fireEvent.click(screen.getByRole("button", { name: /\+ seats/i }));
+    expect(await screen.findByText(/added 25 seats to rock night/i)).toBeVisible();
+  });
+
+  it("disables booking on EventDetailsPage when the event has already started", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          data: {
+            id: "evt-past",
+            name: "Past Gala",
+            startsAt: "2025-01-10T10:00:00Z",
+            venue: "Old Hall",
+            city: "Mumbai",
+            category: "Theatre",
+            ticketPriceInr: "500.00",
+            seatsAvailable: 10,
+          },
+        }),
+      ),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/events/evt-past"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    const cta = await screen.findByRole("link", { name: /event started/i });
+    expect(cta).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("supports Direct UPI App deep link and Pay at Venue checkout without Razorpay keys", async () => {
+    const bookingPayload = {
+      id: "bk-free-1",
+      userId: "cust-1",
+      eventId: "evt-1",
+      tickets: 2,
+      ticketPriceInr: "500.00",
+      totalPriceInr: "1000.00",
+      status: "CONFIRMED",
+      createdAt: "2026-12-01T10:00:00Z",
+      event: {
+        id: "evt-1",
+        name: "Indie Concert",
+        startsAt: "2027-06-12T14:00:00.000Z",
+        venue: "Main Hall",
+        city: "Mumbai",
+        category: "Music",
+        ticketPriceInr: "500.00",
+        seatsAvailable: 20,
+      },
+      payments: [],
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/api/payments/config")) {
+          return Promise.resolve(
+            jsonResponse({
+              data: {
+                razorpayConfigured: false,
+                upiConfigured: false,
+                availableMethods: ["UPI_DIRECT", "PAY_AT_VENUE"],
+              },
+            }),
+          );
+        }
+        if (url.includes("/api/bookings/bk-free-1")) {
+          return Promise.resolve(jsonResponse({ data: bookingPayload }));
+        }
+        return Promise.resolve(jsonResponse({ data: [] }));
+      }),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/checkout/bk-free-1"]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText(/direct upi app/i)).toBeChecked();
+    expect(screen.queryByText(/razorpay/i, { selector: "label" })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/organizer \/ payee upi id/i), {
+      target: { value: "organizer@okicici" },
+    });
+    const upiLink = screen.getByRole("link", { name: /open upi app/i });
+    expect(upiLink).toHaveAttribute("href", expect.stringMatching(/^upi:\/\/pay\?pa=organizer%40okicici/));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /confirm reservation & view ticket pass/i }),
+    );
+
+    expect(await screen.findByRole("heading", { name: /booking confirmed!/i })).toBeVisible();
+    expect(screen.getByText(/settlement: direct upi transfer/i)).toBeVisible();
   });
 });

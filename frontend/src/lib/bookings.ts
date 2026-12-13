@@ -73,6 +73,19 @@ export async function fetchOrganizerBookings(): Promise<OrganizerBookingRecord[]
   return response.data;
 }
 
+export type PaymentConfig = {
+  razorpayConfigured: boolean;
+  upiConfigured: boolean;
+  upiVpa?: string;
+  upiPayeeName?: string;
+  availableMethods: Array<'RAZORPAY' | 'UPI_DIRECT' | 'PAY_AT_VENUE'>;
+};
+
+export async function fetchPaymentConfig(): Promise<PaymentConfig> {
+  const response = await api<{ data: PaymentConfig }>('/api/payments/config');
+  return response.data;
+}
+
 export async function createPaymentOrder(bookingId: string): Promise<PaymentOrderResponse> {
   const response = await api<{ data: PaymentOrderResponse }>('/api/payments/orders', {
     method: 'POST',

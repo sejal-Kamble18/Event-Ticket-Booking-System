@@ -71,6 +71,7 @@ export function TicketBookingPage() {
   const [selectedTicketTypeId, setSelectedTicketTypeId] = useState<string>();
   const [step, setStep] = useState<1 | 2>(1);
   const [busy, setBusy] = useState(false);
+  const [nowMs] = useState(() => Date.now());
 
   useEffect(() => {
     let cancelled = false;
@@ -130,6 +131,7 @@ export function TicketBookingPage() {
   const selectedTicketType = ticketTypes.find(
     (ticketType) => ticketType.id === selectedTicketTypeId,
   );
+  const eventEnded = Date.parse(event.startsAt) <= nowMs;
   const maxTickets = Math.max(
     0,
     selectedTicketType?.seatsAvailable ?? event.seatsAvailable,
@@ -305,11 +307,15 @@ export function TicketBookingPage() {
               </div>
               <button
                 type="button"
-                disabled={maxTickets <= 0}
+                disabled={eventEnded || maxTickets <= 0}
                 onClick={() => setStep(2)}
                 className="button-primary disabled:opacity-40"
               >
-                Proceed to Details →
+                {eventEnded
+                  ? "Event Started"
+                  : maxTickets <= 0
+                    ? "Sold Out"
+                    : "Proceed to Details →"}
               </button>
             </div>
           </div>

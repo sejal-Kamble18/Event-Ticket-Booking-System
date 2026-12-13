@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { StatusBadge } from '../../components/StatusBadge';
 import { EventImage } from '../../components/EventImage';
 import { ApiError } from '../../lib/api';
@@ -9,6 +9,7 @@ import { Unavailable } from './BookingsPage';
 
 export function PaymentConfirmationPage() {
   const { bookingId = '' } = useParams();
+  const [searchParams] = useSearchParams();
   const [booking, setBooking] = useState<BookingRecord | null>(null);
   const [error, setError] = useState<string>();
 
@@ -44,6 +45,7 @@ export function PaymentConfirmationPage() {
 
   const latestPayment = booking.payments?.[0];
   const isPaid = latestPayment?.status === 'PAID';
+  const settlementParam = searchParams.get('settlement');
 
   return (
     <section className="shell py-12 sm:py-16">
@@ -76,6 +78,15 @@ export function PaymentConfirmationPage() {
             <p className="mt-1 font-mono text-xs text-slate-500">Booking ID: {booking.id}</p>
             <p className="mt-2 text-sm font-semibold text-ink">
               {booking.tickets} {booking.tickets === 1 ? 'Ticket' : 'Tickets'} · {formatInr(booking.totalPriceInr)}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {isPaid
+                ? 'Payment Status: Paid Online'
+                : booking.status === 'CANCELLED'
+                  ? 'Booking Cancelled'
+                  : settlementParam === 'upi_direct'
+                    ? 'Settlement: Direct UPI Transfer (verify reference at check-in)'
+                    : 'Settlement: Pay at Venue'}
             </p>
           </div>
         </div>

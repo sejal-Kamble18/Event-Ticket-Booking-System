@@ -3,7 +3,7 @@ import { SectionHeading } from "../../components/ui/SectionHeading";
 
 export function MobileAppTeaser() {
   return (
-    <section id="features" className="bg-white py-16 sm:py-24">
+    <section id="mobile-app" className="bg-white py-16 sm:py-24">
       <Container className="grid gap-12 lg:grid-cols-2 lg:items-center">
         <div>
           <SectionHeading

@@ -6,7 +6,7 @@ import {
 } from "@prisma/client";
 import { Router, type RequestHandler } from "express";
 import { z } from "zod";
-import { type AuthenticatedRequest, requireAuth } from "../auth/middleware.js";
+import { type AuthenticatedRequest, requireAdmin, requireAuth } from "../auth/middleware.js";
 import { AppError } from "../http/app-error.js";
 
 const optionalImageUrl = z
@@ -39,9 +39,10 @@ const eventSchema = z.object({
   status: z.nativeEnum(EventStatus).optional(),
   ticketTypes: z.array(ticketTypeSchema).min(1).max(10).optional(),
 });
-const eventUpdateSchema = eventSchema.partial().omit({ eventCode: true });
+const eventUpdateSchema = eventSchema.partial();
 const searchSchema = z.object({
   q: z.string().trim().max(120).optional(),
+  venue: z.string().trim().max(180).optional(),
   category: z.string().trim().max(80).optional(),
   city: z.string().trim().max(100).optional(),
   from: z.coerce.date().optional(),
@@ -259,7 +260,7 @@ export function eventsRouter(prisma: PrismaClient, jwtSecret: string): Router {
     }
   });
 
-  router.post("/", requireAuth(jwtSecret), async (request, response, next) => {
+  router.post("/", requireAuth(jwtSecret), requireAdmin, async (request, response, next) => {
     try {
       const input = eventSchema.parse(request.body);
       if (input.startsAt <= new Date())
@@ -309,6 +310,7 @@ export function eventsRouter(prisma: PrismaClient, jwtSecret: string): Router {
   router.put(
     "/:id",
     requireAuth(jwtSecret),
+    requireAdmin,
     async (request, response, next) => {
       try {
         const input = eventUpdateSchema.parse(request.body);
@@ -389,6 +391,7 @@ export function eventsRouter(prisma: PrismaClient, jwtSecret: string): Router {
   router.delete(
     "/:id",
     requireAuth(jwtSecret),
+    requireAdmin,
     async (request, response, next) => {
       try {
         const event = await requireOwnedEvent(
@@ -407,28 +410,49 @@ export function eventsRouter(prisma: PrismaClient, jwtSecret: string): Router {
   router.post(
     "/:id/add-seats",
     requireAuth(jwtSecret),
+    requireAdmin,
     async (request, response, next) => {
       try {
-        const { seats } = z
-          .object({ seats: z.coerce.number().int().min(1).max(1_000_000) })
+        const { seats, ticketTypeId } = z
+          .object({
+            seats: z.coerce.number().int().min(1).max(1_000_000),
+            ticketTypeId: z.string().min(1).optional(),
+          })
           .parse(request.body);
         const event = await requireOwnedEvent(
           prisma,
           request.params.id,
           (request as AuthenticatedRequest).auth!,
         );
-        const hasTicketTypes = await prisma.ticketType.count({
-          where: { eventId: event.id },
-        });
-        if (hasTicketTypes > 0)
-          throw new AppError(
-            409,
-            "TICKET_TYPES_REQUIRED",
-            "Add capacity through ticket type management",
-          );
-        const updated = await prisma.event.update({
-          where: { id: event.id },
-          data: { seatsAvailable: { increment: seats } },
+        const updated = await prisma.$transaction(async (transaction) => {
+          const ticketTypes = await transaction.ticketType.findMany({
+            where: { eventId: event.id },
+            orderBy: { sortOrder: "asc" },
+          });
+          if (ticketTypes.length > 0) {
+            const target = ticketTypeId
+              ? ticketTypes.find((item) => item.id === ticketTypeId)
+              : ticketTypes[0];
+            if (!target) {
+              throw new AppError(
+                404,
+                "TICKET_TYPE_NOT_FOUND",
+                "Ticket type not found for this event",
+              );
+            }
+            await transaction.ticketType.update({
+              where: { id: target.id },
+              data: {
+                capacity: { increment: seats },
+                seatsAvailable: { increment: seats },
+              },
+            });
+          }
+          return transaction.event.update({
+            where: { id: event.id },
+            data: { seatsAvailable: { increment: seats } },
+            include: { ticketTypes: { orderBy: { sortOrder: "asc" } } },
+          });
         });
         response.json({ data: updated });
       } catch (error) {
@@ -528,6 +552,9 @@ function buildSearchWhere(
     ...(input.category
       ? { category: { equals: input.category, mode: "insensitive" } }
       : {}),
+    ...(input.venue
+      ? { venue: { contains: input.venue, mode: "insensitive" } }
+      : {}),
     ...(input.city
       ? { city: { contains: input.city, mode: "insensitive" } }
       : {}),
@@ -568,6 +595,7 @@ function toUpdateData(
   input: Omit<z.infer<typeof eventUpdateSchema>, "ticketTypes">,
 ): Prisma.EventUpdateInput {
   return {
+    ...(input.eventCode !== undefined ? { eventCode: input.eventCode } : {}),
     ...(input.name !== undefined ? { name: input.name } : {}),
     ...(input.description !== undefined
       ? { description: input.description }

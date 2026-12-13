@@ -78,18 +78,19 @@ async function main(): Promise<void> {
   });
 
   for (const event of events) {
+    const { ticketCapacity, ...eventData } = event;
     await prisma.event.upsert({
       where: { eventCode: event.eventCode },
       update: {},
       create: {
-        ...event,
+        ...eventData,
         status: EventStatus.PUBLISHED,
         ownerId: admin.id,
         ticketTypes: {
           create: {
             name: 'General Admission',
             priceInr: event.ticketPriceInr,
-            capacity: event.ticketCapacity,
+            capacity: ticketCapacity,
             seatsAvailable: event.seatsAvailable,
           },
         },

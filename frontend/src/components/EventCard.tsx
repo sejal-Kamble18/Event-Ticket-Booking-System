@@ -7,20 +7,15 @@ import { useEffect, useState } from "react";
 
 export function EventCard({ event }: { event: EventSummary }) {
   const { isSaved, toggleSaved } = useAuth();
-  const [nowMs, setNowMs] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const saved = isSaved(event.id);
   const soldOut = event.seatsAvailable <= 0;
-  const eventEnded = nowMs === 0 || Date.parse(event.startsAt) <= nowMs;
+  const eventEnded = Date.parse(event.startsAt) <= nowMs;
   const unavailable = soldOut || eventEnded;
 
   useEffect(() => {
-    const updateTime = () => setNowMs(Date.now());
-    const initialTimer = window.setTimeout(updateTime, 0);
-    const interval = window.setInterval(updateTime, 60_000);
-    return () => {
-      window.clearTimeout(initialTimer);
-      window.clearInterval(interval);
-    };
+    const interval = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => window.clearInterval(interval);
   }, []);
 
   return (
@@ -61,14 +56,12 @@ export function EventCard({ event }: { event: EventSummary }) {
         </div>
 
         <div className="p-5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="eyebrow mb-0">{event.category}</p>
-            {event.eventCode && (
-              <span className="rounded-full border border-slate-200 px-2 py-1 font-mono text-[10px] font-bold text-slate-500">
-                {event.eventCode}
-              </span>
-            )}
-            <span className="text-xs font-medium text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-navy">
+              {event.category}
+              {event.eventCode ? ` · ${event.eventCode}` : ""}
+            </span>
+            <span className="font-medium tabular-nums">
               {soldOut
                 ? "Sold out"
                 : eventEnded
@@ -95,7 +88,7 @@ export function EventCard({ event }: { event: EventSummary }) {
           <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             From
           </span>
-          <span className="font-display text-lg font-extrabold text-ink">
+          <span className="font-display text-lg font-extrabold tabular-nums text-ink">
             {formatInr(event.ticketPriceInr)}
           </span>
         </div>

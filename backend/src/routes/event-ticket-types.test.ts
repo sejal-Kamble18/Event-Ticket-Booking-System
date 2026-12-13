@@ -50,7 +50,7 @@ describe("organizer ticket type editing", () => {
       .put("/api/events/evt-1")
       .set(
         "Authorization",
-        `Bearer ${issueToken({ sub: "owner-1", role: "CUSTOMER" }, jwtSecret)}`,
+        `Bearer ${issueToken({ sub: "owner-1", role: "ADMIN" }, jwtSecret)}`,
       )
       .send({
         ticketTypes: [
@@ -94,7 +94,7 @@ describe("organizer ticket type editing", () => {
       .put("/api/events/evt-1")
       .set(
         "Authorization",
-        `Bearer ${issueToken({ sub: "owner-1", role: "CUSTOMER" }, jwtSecret)}`,
+        `Bearer ${issueToken({ sub: "owner-1", role: "ADMIN" }, jwtSecret)}`,
       )
       .send({
         ticketTypes: [{ name: "General", priceInr: 800, capacity: 60 }],
@@ -104,5 +104,18 @@ describe("organizer ticket type editing", () => {
     expect(response.body.error.code).toBe("TICKET_TYPES_LOCKED");
     expect(transaction.event.update).not.toHaveBeenCalled();
     expect(transaction.ticketType.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-admin users updating events", async () => {
+    const { prisma } = makePrisma(0);
+    const response = await request(createApp({ prisma, jwtSecret }))
+      .put("/api/events/evt-1")
+      .set(
+        "Authorization",
+        `Bearer ${issueToken({ sub: "owner-1", role: "CUSTOMER" }, jwtSecret)}`,
+      )
+      .send({ name: "Updated" });
+
+    expect(response.status).toBe(403);
   });
 });

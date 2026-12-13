@@ -4,15 +4,35 @@ import { fileURLToPath } from 'node:url';
 
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
-import { prisma } from './db/prisma.js';
+import { resolveRuntimePrisma } from './db/prisma.js';
 import { configuredRazorpay } from './payments/razorpay.js';
 
-config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../.env') });
+const currentDir = dirname(fileURLToPath(import.meta.url));
+config({ path: resolve(currentDir, '../../.env') });
 
-const env = loadEnv();
-const razorpay = configuredRazorpay(env);
-const app = createApp({ prisma, jwtSecret: env.JWT_SECRET, frontendOrigin: env.FRONTEND_ORIGIN, ...(razorpay ? { razorpay } : {}), ...(env.TICKETMASTER_API_KEY ? { ticketmasterApiKey: env.TICKETMASTER_API_KEY } : {}) });
+async function start(): Promise<void> {
+  const env = loadEnv();
+  const razorpay = configuredRazorpay(env);
+  const staticDir = resolve(currentDir, '../../frontend/dist');
+  const prisma = await resolveRuntimePrisma();
 
-app.listen(env.PORT, () => {
-  console.info(`Event Booking System API listening on port ${env.PORT}`);
-});
+  const upiPayment = env.UPI_VPA
+    ? { vpa: env.UPI_VPA, payeeName: env.UPI_PAYEE_NAME ?? 'Event Booking System' }
+    : undefined;
+
+  const app = createApp({
+    prisma,
+    jwtSecret: env.JWT_SECRET,
+    frontendOrigin: env.FRONTEND_ORIGIN,
+    staticDir,
+    ...(razorpay ? { razorpay } : {}),
+    ...(upiPayment ? { upiPayment } : {}),
+    ...(env.TICKETMASTER_API_KEY ? { ticketmasterApiKey: env.TICKETMASTER_API_KEY } : {}),
+  });
+
+  app.listen(env.PORT, '0.0.0.0', () => {
+    console.info(`Event Booking System listening on http://0.0.0.0:${env.PORT}`);
+  });
+}
+
+void start();

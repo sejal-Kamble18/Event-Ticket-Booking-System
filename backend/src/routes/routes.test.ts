@@ -331,4 +331,33 @@ describe("Payment order safeguards", () => {
     expect(response.body.error.code).toBe("PAYMENT_IN_PROGRESS");
     expect(prisma.payment.create).not.toHaveBeenCalled();
   });
+
+  it("reports available payment methods via GET /api/payments/config without exposing secrets", async () => {
+    const prisma = makeMockPrisma();
+    const unconfiguredApp = createApp({ prisma, jwtSecret: secret });
+    const unconfiguredRes = await request(unconfiguredApp).get("/api/payments/config");
+    expect(unconfiguredRes.status).toBe(200);
+    expect(unconfiguredRes.body.data).toEqual({
+      razorpayConfigured: false,
+      upiConfigured: false,
+      availableMethods: ["UPI_DIRECT", "PAY_AT_VENUE"],
+    });
+
+    const configuredApp = createApp({
+      prisma,
+      jwtSecret: secret,
+      razorpay: { keyId: "rzp_test_key", keySecret: "super-secret" },
+      upiPayment: { vpa: "events@upi", payeeName: "Event Booking System" },
+    });
+    const configuredRes = await request(configuredApp).get("/api/payments/config");
+    expect(configuredRes.status).toBe(200);
+    expect(configuredRes.body.data).toEqual({
+      razorpayConfigured: true,
+      upiConfigured: true,
+      upiVpa: "events@upi",
+      upiPayeeName: "Event Booking System",
+      availableMethods: ["RAZORPAY", "UPI_DIRECT", "PAY_AT_VENUE"],
+    });
+    expect(JSON.stringify(configuredRes.body)).not.toContain("super-secret");
+  });
 });

@@ -1,4 +1,5 @@
 import { CategoryGrid } from "./CategoryGrid";
+import { EventPageShowcase } from "./EventPageShowcase";
 import { Hero } from "./Hero";
 import { HowItWorks } from "./HowItWorks";
 import { MobileAppTeaser } from "./MobileAppTeaser";
@@ -12,6 +13,9 @@ export function LandingPage() {
   return (
     <>
       <Hero />
+      <SectionReveal>
+        <EventPageShowcase />
+      </SectionReveal>
       <SectionReveal>
         <HowItWorks />
       </SectionReveal>

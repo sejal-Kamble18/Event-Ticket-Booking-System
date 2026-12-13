@@ -321,10 +321,12 @@ function IndustryDirectory() {
           to={`/events?category=${encodeURIComponent(industry.query)}`}
         >
           <img src={industry.image} alt="" loading="lazy" />
-          <span>{industry.name}</span>
-          <b aria-hidden="true">
-            <span>↗</span>
-          </b>
+          <span>
+            {industry.name}{" "}
+            <em aria-hidden="true" className="not-italic">
+              →
+            </em>
+          </span>
         </Link>
       ))}
     </div>
