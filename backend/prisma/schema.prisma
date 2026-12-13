@@ -7,5 +7,116 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// M1 establishes the PostgreSQL/Prisma boundary only. Domain models and migrations
-// intentionally start in their approved milestone to avoid premature schema design.
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  passwordHash         String
+  displayName          String
+  role                 UserRole  @default(CUSTOMER)
+  emailNotifications   Boolean   @default(true)
+  eventRecommendations Boolean   @default(true)
+  smsNotifications     Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  events               Event[]   @relation("EventOwner")
+  bookings             Booking[]
+}
+
+model Event {
+  id             String      @id @default(cuid())
+  eventCode      String      @unique
+  name           String
+  description    String?
+  imageUrl       String?
+  venue          String
+  city           String
+  category       String
+  startsAt       DateTime
+  ticketPriceInr Decimal     @db.Decimal(12, 2)
+  seatsAvailable Int
+  status         EventStatus @default(DRAFT)
+  ownerId        String
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  owner          User        @relation("EventOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  bookings       Booking[]
+  ticketTypes    TicketType[]
+
+  @@index([status, startsAt])
+  @@index([category, startsAt])
+  @@index([city, startsAt])
+}
+
+model Booking {
+  id                 String        @id @default(cuid())
+  userId             String
+  eventId            String
+  ticketTypeId       String?
+  tickets            Int
+  ticketPriceInr     Decimal       @db.Decimal(12, 2)
+  totalPriceInr      Decimal       @db.Decimal(12, 2)
+  status             BookingStatus @default(CONFIRMED)
+  createdAt          DateTime      @default(now())
+  cancelledAt        DateTime?
+  user               User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event              Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  ticketType         TicketType?   @relation(fields: [ticketTypeId], references: [id], onDelete: SetNull)
+  payments           Payment[]
+
+  @@index([userId, createdAt])
+  @@index([eventId, status])
+  @@index([ticketTypeId])
+}
+
+model TicketType {
+  id             String    @id @default(cuid())
+  eventId        String
+  name           String
+  description    String?
+  priceInr       Decimal   @db.Decimal(12, 2)
+  capacity       Int
+  seatsAvailable Int
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  event          Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  bookings       Booking[]
+
+  @@unique([eventId, name])
+  @@index([eventId, sortOrder])
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  bookingId         String
+  gatewayOrderId    String?       @unique
+  gatewayPaymentId  String?       @unique
+  amountInr         Decimal       @db.Decimal(12, 2)
+  status            PaymentStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  booking           Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+}

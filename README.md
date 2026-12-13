@@ -1,6 +1,6 @@
-# Event Ticket Booking System
+# Event Booking System
 
-EventBookings is a full-stack event ticket platform being delivered incrementally. This repository currently contains **M1: Foundation** only: a responsive React shell, a hardened Express API baseline, PostgreSQL/Prisma configuration, test infrastructure and CI. Authentication, event management, bookings, inventory, payments and dashboards are intentionally deferred.
+Event Booking System is a full-stack event booking platform with account authentication, event discovery, ticket inventory, booking management and organizer dashboards.
 
 ## Architecture
 
@@ -15,16 +15,20 @@ EventBookings is a full-stack event ticket platform being delivered incrementall
 ## Prerequisites
 
 - Node.js 20+ and npm 10+
-- PostgreSQL 15+ (a running database is not needed for the M1 health endpoint, but is required before migrations in later milestones)
+- PostgreSQL 15+ (required for event, booking, authentication and organizer APIs)
 
 ## Setup
 
 1. Copy `.env.example` to `.env`.
-2. Update `DATABASE_URL` for a local PostgreSQL database and replace `JWT_SECRET` with a random secret of at least 32 characters. JWT is reserved for M2; the value is validated now so deployments fail closed.
+2. Update `DATABASE_URL` for a local PostgreSQL database and replace `JWT_SECRET` with a random secret of at least 32 characters.
 3. Install packages: `npm install`
-4. Generate the Prisma client: `npm run db:generate`
-5. Start the API: `npm run dev:backend` (health check: `GET http://localhost:4000/health`)
-6. In another terminal, start the frontend: `npm run dev:frontend`
+4. Generate the Prisma client: `npm.cmd run db:generate --workspace=backend`
+5. Apply development migrations: `npm.cmd run db:migrate --workspace=backend`
+6. Populate only a local development database: `npm.cmd run db:seed --workspace=backend`
+6. Start the API: `npm run dev:backend` (health check: `GET http://localhost:4000/health`)
+7. In another terminal, start the frontend: `npm run dev:frontend`
+
+The frontend defaults to `http://localhost:4000` for its API base URL. To use another local API origin, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL`. Only an API origin belongs there; never expose database, JWT, Razorpay, or event-provider credentials in frontend environment variables.
 
 ### Windows PowerShell note
 
@@ -36,6 +40,19 @@ npm.cmd run dev
 
 Use the same `npm.cmd` prefix for the other npm scripts in that PowerShell session, for example `npm.cmd run lint`.
 
+### Prisma commands
+
+The root `.env` is the only local environment file. Backend Prisma scripts explicitly load it with Node's `--env-file=../.env`, so run these commands from the repository root or through the backend workspace without copying credentials to `backend/.env`:
+
+```powershell
+npm.cmd run db:generate --workspace=backend
+npm.cmd run db:migrate --workspace=backend
+npm.cmd run db:seed --workspace=backend
+npm.cmd run db:studio --workspace=backend
+```
+
+For a deployment environment, set `DATABASE_URL` through the platform's environment configuration and run `npm.cmd run db:deploy --workspace=backend`. Do not run development migrations, seed data, or Studio against a production database.
+
 ## Verification commands
 
 ```bash
@@ -45,11 +62,19 @@ npm test
 npm run build
 ```
 
-## M1 decisions and approved extensions
+## Implemented workflows and limits
 
-The assessment calls event creation “Admin only.” The product direction explicitly extends that model: every registered user will own and manage their events, with organizer privileges scoped to those events and a global platform administrator. This is documented as a future authorization design; M1 implements no user, event or booking features.
+- Registered users can create and manage events, define ticket types, publish event pages and review bookings. Ticket capacity is enforced by the backend.
+- Attendees can discover platform events, book tickets and manage their bookings. Google sign-in and password reset are not available.
+- The automated floating assistant is named Buddy. It explains implemented workflows but is not human support and cannot access account or payment data.
+- Mobile apps are not available yet. Demo scheduling, a human support ticket channel, refunds and organizer payouts or payout timelines are not provided.
+- Razorpay checkout requires server-side provider configuration. Booking metrics are available to organizers, but they do not represent a payout schedule.
 
-Money will be stored as PostgreSQL `Decimal` values in INR; time will use UTC timestamps. Razorpay Checkout, including UPI where enabled, is the planned payment adapter. These are architecture commitments only, not M1 features.
+## API integration status
+
+The frontend includes typed API clients and honest loading, empty, unsupported-country and service-error states. The backend provides authentication, platform event and booking routes, organizer dashboards and optional Razorpay checkout. PostgreSQL must be reachable and credentials valid before these database-backed APIs can run. Database connection failures return `503 DATABASE_UNAVAILABLE`.
+
+External listings use the server-only Ticketmaster Discovery API when configured. Its published market coverage does not verify India, so external Indian listings are explicitly unsupported; supported countries still require a backend-only `TICKETMASTER_API_KEY`. External events link to the original provider and are never booked through this application. Provider research is documented in [`docs/external-discovery-research.md`](docs/external-discovery-research.md), and API contracts are in [`docs/api-contracts.md`](docs/api-contracts.md).
 
 ## My AI Usage
 

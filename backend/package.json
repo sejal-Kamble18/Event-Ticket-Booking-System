@@ -1,5 +1,5 @@
 {
-  "name": "@eventbookings/backend",
+  "name": "@event-booking-system/backend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,15 +12,23 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check .",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev"
+    "db:generate": "node --env-file=../.env ./node_modules/prisma/build/index.js generate --schema=prisma/schema.prisma",
+    "db:migrate": "node --env-file=../.env ./node_modules/prisma/build/index.js migrate dev --schema=prisma/schema.prisma",
+    "db:deploy": "node --env-file=../.env ./node_modules/prisma/build/index.js migrate deploy --schema=prisma/schema.prisma",
+    "db:seed": "node --env-file=../.env ./node_modules/prisma/build/index.js db seed --schema=prisma/schema.prisma",
+    "db:studio": "node --env-file=../.env ./node_modules/prisma/build/index.js studio --schema=prisma/schema.prisma"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.1",
+    "bcryptjs": "^3.0.3",
     "cors": "latest",
     "dotenv": "latest",
     "express": "latest",
     "helmet": "latest",
+    "jsonwebtoken": "^9.0.3",
     "pino-http": "latest",
     "zod": "latest"
   },
@@ -28,6 +36,7 @@
     "@eslint/js": "latest",
     "@types/cors": "latest",
     "@types/express": "latest",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "latest",
     "@types/supertest": "latest",
     "@vitest/coverage-v8": "latest",

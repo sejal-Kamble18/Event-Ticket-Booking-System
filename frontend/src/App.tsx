@@ -1,52 +1,181 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from "react-router-dom";
+import { SiteLayout } from "./components/SiteLayout";
+import {
+  AccountOverviewPage,
+  NotificationsPage,
+  ProfileSettingsPage,
+} from "./features/account/AccountPages";
+import { AdminDashboardPage } from "./features/admin/AdminPages";
+import { AuthPage } from "./features/auth/AuthPage";
+import {
+  BookingDetailsPage,
+  BookingsPage,
+} from "./features/bookings/BookingsPage";
+import { CheckoutPage } from "./features/bookings/CheckoutPage";
+import { PaymentConfirmationPage } from "./features/bookings/PaymentConfirmationPage";
+import { TicketBookingPage } from "./features/bookings/TicketBookingPage";
+import { EventDetailsPage } from "./features/events/EventDetailsPage";
+import { EventFormPage } from "./features/organizer/EventFormPage";
+import { OrganizerBookingsPage } from "./features/organizer/OrganizerBookingsPage";
+import { OrganizerDashboardPage } from "./features/organizer/OrganizerDashboardPage";
+import { AuthProvider } from "./lib/AuthProvider";
+import { brand } from "./config/brand";
+import { CategoriesPage, ExplorePage } from "./pages/DiscoveryPages";
+import { LandingPage } from "./features/landing/LandingPage";
+import {
+  ConnectedFeature,
+  ContactPage,
+  HelpCentrePage,
+  InformationPage,
+  NotFound,
+} from "./pages/StaticPages";
 
-const links = ['Discover', 'Events', 'For organizers'];
-
-function LandingPage() {
-  return (
-    <main className="min-h-screen bg-parchment text-ink">
-      <section className="relative isolate overflow-hidden bg-navy px-6 pb-24 pt-6 text-white sm:px-10 lg:px-16">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_72%_18%,rgba(0,184,166,.32),transparent_25%),radial-gradient(circle_at_88%_72%,rgba(202,128,72,.26),transparent_23%)]" />
-        <nav aria-label="Primary navigation" className="mx-auto flex max-w-7xl items-center justify-between gap-8">
-          <NavLink className="flex items-center gap-3 font-semibold tracking-tight" to="/">
-            <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-sm bg-emerald text-lg text-white">✦</span>
-            <span>EventBookings</span>
-          </NavLink>
-          <div className="hidden items-center gap-7 text-sm text-slate-200 md:flex">
-            {links.map((link) => <a href="#foundation" key={link}>{link}</a>)}
-          </div>
-          <span className="rounded-full border border-white/25 px-4 py-2 text-sm text-slate-100">M1 foundation</span>
-        </nav>
-        <div className="mx-auto grid max-w-7xl gap-12 pt-24 lg:grid-cols-[1.2fr_.8fr] lg:items-end">
-          <div>
-            <p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-teal-200">A considered beginning</p>
-            <h1 className="max-w-3xl font-display text-5xl leading-[1.04] sm:text-6xl">Great events deserve a graceful beginning.</h1>
-            <p className="mt-7 max-w-xl text-lg leading-8 text-slate-200">EventBookings is being shaped as a secure, dependable platform for every memorable gathering.</p>
-          </div>
-          <aside className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-sm">
-            <p className="text-sm font-medium text-teal-100">Foundation milestone</p>
-            <p className="mt-3 text-2xl font-semibold">Platform architecture is ready.</p>
-            <p className="mt-3 text-sm leading-6 text-slate-200">Authentication, events and bookings will arrive in their approved milestones.</p>
-          </aside>
-        </div>
-      </section>
-      <section id="foundation" className="mx-auto grid max-w-7xl gap-5 px-6 py-14 sm:grid-cols-3 sm:px-10 lg:px-16">
-        {[
-          ['Designed to endure', 'Strict TypeScript, layered API boundaries and predictable error handling.'],
-          ['Built to connect', 'React routing, Express health checks and PostgreSQL/Prisma configuration.'],
-          ['Verified from day one', 'Test, lint, typecheck and production-build workflows are in place.'],
-        ].map(([title, detail]) => (
-          <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm" key={title}>
-            <span className="mb-6 block h-px w-12 bg-emerald" />
-            <h2 className="font-display text-2xl text-navy">{title}</h2>
-            <p className="mt-3 leading-7 text-slate-600">{detail}</p>
-          </article>
-        ))}
-      </section>
-    </main>
-  );
-}
+const pendingEmailRoutes = [
+  ["/organizers/:organizerId", "Organizer profile"],
+  ["/forgot-password", "Reset your password"],
+  ["/reset-password", "Set a new password"],
+] as const;
 
 export function App() {
-  return <Routes><Route path="*" element={<LandingPage />} /></Routes>;
+  return (
+    <AuthProvider>
+      <SiteLayout>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/events" element={<ExplorePage />} />
+          <Route path="/events/:eventId" element={<EventDetailsPage />} />
+          <Route path="/events/:eventId/book" element={<TicketBookingPage />} />
+          <Route path="/checkout/:bookingId" element={<CheckoutPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/categories/:categoryId" element={<ExplorePage />} />
+          <Route path="/industries" element={<CategoriesPage industry />} />
+          <Route path="/industries/:industryId" element={<ExplorePage />} />
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
+
+          <Route path="/account" element={<AccountOverviewPage />} />
+          <Route path="/account/bookings" element={<BookingsPage />} />
+          <Route
+            path="/account/bookings/:bookingId"
+            element={<BookingDetailsPage />}
+          />
+          <Route
+            path="/account/bookings/:bookingId/confirmation"
+            element={<PaymentConfirmationPage />}
+          />
+          <Route
+            path="/account/profile"
+            element={<ProfileSettingsPage title="Profile Settings" />}
+          />
+          <Route
+            path="/account/settings"
+            element={<ProfileSettingsPage title="Account Settings" />}
+          />
+          <Route
+            path="/account/notifications"
+            element={<NotificationsPage />}
+          />
+
+          <Route
+            path="/organizer"
+            element={<OrganizerDashboardPage view="dashboard" />}
+          />
+          <Route
+            path="/organizer/events"
+            element={<OrganizerDashboardPage view="events" />}
+          />
+          <Route
+            path="/organizer/events/new"
+            element={<EventFormPage mode="create" />}
+          />
+          <Route
+            path="/organizer/events/:eventId"
+            element={<EventFormPage mode="edit" />}
+          />
+          <Route
+            path="/organizer/events/:eventId/edit"
+            element={<EventFormPage mode="edit" />}
+          />
+          <Route
+            path="/organizer/events/:eventId/bookings"
+            element={<OrganizerBookingsPage />}
+          />
+          <Route
+            path="/organizer/bookings"
+            element={<OrganizerBookingsPage />}
+          />
+          <Route
+            path="/organizer/analytics"
+            element={<OrganizerDashboardPage view="analytics" />}
+          />
+          <Route
+            path="/organizer/earnings"
+            element={<OrganizerDashboardPage view="earnings" />}
+          />
+          <Route
+            path="/organizer/settings"
+            element={<OrganizerDashboardPage view="settings" />}
+          />
+
+          <Route
+            path="/admin"
+            element={<AdminDashboardPage section="overview" />}
+          />
+          <Route
+            path="/admin/events"
+            element={<AdminDashboardPage section="events" />}
+          />
+          <Route
+            path="/admin/users"
+            element={<AdminDashboardPage section="users" />}
+          />
+          <Route
+            path="/admin/bookings"
+            element={<AdminDashboardPage section="bookings" />}
+          />
+          <Route
+            path="/admin/payments"
+            element={<AdminDashboardPage section="payments" />}
+          />
+          <Route
+            path="/admin/reports"
+            element={<AdminDashboardPage section="reports" />}
+          />
+          <Route
+            path="/admin/settings"
+            element={<AdminDashboardPage section="settings" />}
+          />
+
+          <Route
+            path="/about"
+            element={
+              <InformationPage
+                title="Events deserve better digital rooms."
+                copy={`${brand.name} is a deliberately calm interface for real events, not fabricated discovery data.`}
+              />
+            }
+          />
+          <Route path="/help" element={<HelpCentrePage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route
+            path="/pricing"
+            element={
+              <InformationPage
+                title="Pricing details"
+                copy="No platform fee schedule is configured in this application. Event and payment information shown here comes from the active event and payment services."
+              />
+            }
+          />
+          {pendingEmailRoutes.map(([path, title]) => (
+            <Route
+              key={path}
+              path={path}
+              element={<ConnectedFeature title={title} />}
+            />
+          ))}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </SiteLayout>
+    </AuthProvider>
+  );
 }

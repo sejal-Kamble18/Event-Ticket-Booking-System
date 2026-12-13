@@ -1,5 +1,5 @@
 {
-  "name": "@eventbookings/frontend",
+  "name": "@event-booking-system/frontend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
+    "framer-motion": "^15.0.2",
     "react": "latest",
     "react-dom": "latest",
     "react-router-dom": "latest"
